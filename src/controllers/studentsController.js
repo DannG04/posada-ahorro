@@ -177,7 +177,7 @@ function remove(db) {
 
       // Borrar archivo de imagen FUERA de la transacción SQLite
       if (student.avatar_path) {
-        const filePath = path.join(__dirname, '..', 'public', student.avatar_path);
+        const filePath = path.join(__dirname, '..', '..', 'public', student.avatar_path);
         fs.unlink(filePath, () => {}); // ignorar si no existe
       }
 
@@ -211,7 +211,7 @@ function uploadAvatar(db) {
 
       // Borrar imagen anterior si existe
       if (student.avatar_path) {
-        const oldPath = path.join(__dirname, '..', 'public', student.avatar_path);
+        const oldPath = path.join(__dirname, '..', '..', 'public', student.avatar_path);
         fs.unlink(oldPath, () => {});
       }
 
@@ -244,7 +244,7 @@ function removeAvatar(db) {
       }
 
       if (student.avatar_path) {
-        const filePath = path.join(__dirname, '..', 'public', student.avatar_path);
+        const filePath = path.join(__dirname, '..', '..', 'public', student.avatar_path);
         fs.unlink(filePath, () => {});
         db.prepare('UPDATE students SET avatar_path = NULL WHERE id = ?').run(studentId);
       }
