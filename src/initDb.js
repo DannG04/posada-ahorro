@@ -35,6 +35,20 @@ function initDb() {
     );
   `);
 
+  // Migración: agregar campos opcionales a students (idempotente)
+  const migrations = [
+    "ALTER TABLE students ADD COLUMN nickname TEXT",
+    "ALTER TABLE students ADD COLUMN list_number INTEGER",
+    "ALTER TABLE students ADD COLUMN avatar_path TEXT",
+  ];
+  for (const sql of migrations) {
+    try {
+      db.exec(sql);
+    } catch (e) {
+      // La columna ya existe — ignorar
+    }
+  }
+
   return db;
 }
 
