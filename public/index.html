@@ -1235,6 +1235,81 @@ const App = {
         </div>
       </div>
     </div>
+
+    <!-- ══ MODAL CREAR/EDITAR PERSONA ══ -->
+    <div v-if="personasModal" class="modal-overlay" @click.self="closePersonaModal">
+      <div class="modal">
+        <div class="modal-head">
+          <div>
+            <div class="modal-title">{{ personaEditing ? 'Editar Persona' : 'Nueva Persona' }}</div>
+            <div class="modal-subtitle">{{ personaEditing ? personaEditing.name : 'Agregar nuevo alumno al sistema' }}</div>
+          </div>
+          <button class="modal-close" @click="closePersonaModal">
+            <span v-html="icons.x"></span>
+          </button>
+        </div>
+        <div class="divider"></div>
+        <div class="modal-body">
+
+          <!-- Nombre -->
+          <div>
+            <label class="field-label">Nombre <span style="color:var(--terra)">*</span></label>
+            <div class="field-input">
+              <span v-html="icons.user"></span>
+              <input v-model="personaForm.name" type="text" placeholder="Nombre completo" />
+            </div>
+          </div>
+
+          <!-- Apodo -->
+          <div>
+            <label class="field-label">Apodo <span style="font-weight:400;color:var(--text-tertiary)">(opcional)</span></label>
+            <div class="field-input">
+              <input v-model="personaForm.nickname" type="text" placeholder="Apodo o alias" style="margin-left:0" />
+            </div>
+          </div>
+
+          <!-- Número de lista -->
+          <div>
+            <label class="field-label">Número de lista <span style="font-weight:400;color:var(--text-tertiary)">(opcional)</span></label>
+            <div class="field-input">
+              <input v-model="personaForm.list_number" type="number" min="1" placeholder="Ej. 12" style="margin-left:0" />
+            </div>
+          </div>
+
+          <!-- Imagen de perfil -->
+          <div>
+            <label class="field-label">Foto de perfil <span style="font-weight:400;color:var(--text-tertiary)">(opcional)</span></label>
+            <div class="persona-avatar-zone">
+              <img v-if="personaAvatarPreview" :src="personaAvatarPreview" class="persona-avatar-preview" />
+              <img v-else-if="personaEditing && personaEditing.avatar_path"
+                   :src="personaEditing.avatar_path" class="persona-avatar-preview" />
+              <div v-else class="persona-avatar-placeholder">👤</div>
+              <div class="persona-avatar-btns">
+                <label class="btn-sm" style="cursor:pointer;display:flex;align-items:center;gap:6px;">
+                  <input type="file" accept="image/*" style="display:none" @change="onAvatarFileChange" />
+                  {{ (personaEditing && personaEditing.avatar_path) || personaAvatarPreview ? 'Cambiar foto' : 'Agregar foto' }}
+                </label>
+                <button v-if="(personaEditing && personaEditing.avatar_path) || personaAvatarPreview"
+                        class="btn-sm btn-sm-danger"
+                        @click="personaAvatarPreview ? (personaAvatarFile=null, personaAvatarPreview='') : removeCurrentAvatar()">
+                  Quitar foto
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Error -->
+          <div v-if="personaError" class="login-error">{{ personaError }}</div>
+
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" @click="closePersonaModal" :disabled="personaLoading">Cancelar</button>
+          <button class="btn btn-primary" @click="submitPersona" :disabled="personaLoading">
+            {{ personaLoading ? 'Guardando...' : (personaEditing ? 'Guardar cambios' : 'Crear persona') }}
+          </button>
+        </div>
+      </div>
+    </div>
   `
 };
 
