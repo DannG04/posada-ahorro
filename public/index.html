@@ -866,8 +866,13 @@ const App = {
         </div>
         <div class="nav-right">
           <div class="nav-tabs">
-            <button class="nav-tab active">
+            <button :class="['nav-tab', adminView === 'students' ? 'active' : '']"
+                    @click="adminView = 'students'">
               <span v-html="icons.users"></span> Administrar
+            </button>
+            <button :class="['nav-tab', adminView === 'personas' ? 'active' : '']"
+                    @click="adminView = 'personas'">
+              <span v-html="icons.user"></span> Personas
             </button>
             <button class="nav-tab" @click="switchToPublic">
               <span v-html="icons.eye"></span> Tablero Público
