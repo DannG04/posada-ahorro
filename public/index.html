@@ -968,8 +968,10 @@ const App = {
               <div class="row-num">{{ i + 1 }}</div>
               <div class="row-student">
                 <div class="student-avatar"
-                  :style="{ background: avatarColor(s.name)[0], color: avatarColor(s.name)[1] }">
-                  {{ getInitials(s.name) }}
+                  :style="{ background: avatarColor(s.name)[0] }">
+                  <img v-if="s.avatar_path" :src="s.avatar_path"
+                       style="width:100%;height:100%;border-radius:50%;object-fit:cover;" :alt="s.name" />
+                  <span v-else :style="{ color: avatarColor(s.name)[1] }">{{ getInitials(s.name) }}</span>
                 </div>
                 <span class="student-name">{{ s.name.toLowerCase().replace(/\\b\\w/g, l => l.toUpperCase()) }}</span>
               </div>
