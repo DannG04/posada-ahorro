@@ -2,6 +2,7 @@ const express = require('express');
 const session = require('express-session');
 const cors = require('cors');
 const path = require('path');
+const fs = require('fs');
 const { initDb } = require('./src/initDb');
 
 const authRouter = require('./src/routes/auth');
@@ -10,6 +11,9 @@ const transactionsRouter = require('./src/routes/transactions');
 
 const PORT = process.env.PORT || 3000;
 const SESSION_SECRET = process.env.SESSION_SECRET || 'posada-ahorro-secret-key-2024';
+
+// Asegurar que el directorio de uploads exista al arrancar
+fs.mkdirSync(path.join(__dirname, 'public', 'uploads'), { recursive: true });
 
 // Initialize database
 const db = initDb();
