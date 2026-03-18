@@ -1,5 +1,5 @@
 const express = require('express');
-const { login, logout, me } = require('../controllers/authController');
+const { login, logout, me, changePassword } = require('../controllers/authController');
 const { requireAuth } = require('../middleware/auth');
 
 function authRouter(db) {
@@ -8,6 +8,7 @@ function authRouter(db) {
   router.post('/login', login(db));
   router.post('/logout', requireAuth, logout);
   router.get('/me', requireAuth, me);
+  router.put('/password', requireAuth, changePassword(db));
 
   return router;
 }
