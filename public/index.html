@@ -324,6 +324,25 @@ const App = {
     // ── State ──
     const view = ref('login'); // 'login' | 'dashboard' | 'public'
     const loading = ref(false);
+
+    // Admin sub-view
+    const adminView = ref('students'); // 'students' | 'personas'
+
+    // CRUD personas
+    const personasModal = ref(false);
+    const personaEditing = ref(null);      // null = crear, objeto = editar
+    const personaForm = ref({ name: '', nickname: '', list_number: '' });
+    const personaAvatarFile = ref(null);
+    const personaAvatarPreview = ref('');
+    const personaLoading = ref(false);
+    const personaError = ref('');
+    const personasSearch = ref('');
+
+    // Eliminar persona
+    const deleteModal = ref(false);
+    const deleteTarget = ref(null);        // { id, name, txCount }
+    const deleteLoading = ref(false);
+
     const username = ref('');
 
     // Login
@@ -383,6 +402,15 @@ const App = {
     const studentsWithAbonos = computed(() =>
       pubStudents.value.filter(s => s.abono_count > 0).length
     );
+
+    const filteredPersonas = computed(() => {
+      if (!personasSearch.value) return students.value;
+      const q = personasSearch.value.toLowerCase();
+      return students.value.filter(s =>
+        s.name.toLowerCase().includes(q) ||
+        (s.nickname && s.nickname.toLowerCase().includes(q))
+      );
+    });
 
     // ── Methods ──
     function toast(msg, type = 'success') {
@@ -609,6 +637,150 @@ const App = {
     }
     function closeHist() { histModal.value = false; }
 
+    // ── Personas CRUD ──
+    function openPersonaCreate() {
+      personaEditing.value = null;
+      personaForm.value = { name: '', nickname: '', list_number: '' };
+      personaAvatarFile.value = null;
+      personaAvatarPreview.value = '';
+      personaError.value = '';
+      personasModal.value = true;
+    }
+
+    function openPersonaEdit(student) {
+      personaEditing.value = { ...student };
+      personaForm.value = {
+        name: student.name,
+        nickname: student.nickname || '',
+        list_number: student.list_number || '',
+      };
+      personaAvatarFile.value = null;
+      personaAvatarPreview.value = '';
+      personaError.value = '';
+      personasModal.value = true;
+    }
+
+    function closePersonaModal() {
+      personasModal.value = false;
+      personaEditing.value = null;
+      personaForm.value = { name: '', nickname: '', list_number: '' };
+      personaAvatarFile.value = null;
+      personaAvatarPreview.value = '';
+      personaError.value = '';
+    }
+
+    function onAvatarFileChange(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      personaAvatarFile.value = file;
+      const reader = new FileReader();
+      reader.onload = ev => { personaAvatarPreview.value = ev.target.result; };
+      reader.readAsDataURL(file);
+    }
+
+    async function removeCurrentAvatar() {
+      if (!personaEditing.value || !personaEditing.value.avatar_path) return;
+      try {
+        await api.delete(`/students/${personaEditing.value.id}/avatar`);
+        personaEditing.value.avatar_path = null;
+        const s = students.value.find(x => x.id === personaEditing.value.id);
+        if (s) s.avatar_path = null;
+      } catch {
+        toast('Error al quitar la imagen.', 'error');
+      }
+    }
+
+    async function submitPersona() {
+      personaError.value = '';
+      const name = (personaForm.value.name || '').trim();
+      if (!name) { personaError.value = 'El nombre es requerido.'; return; }
+
+      const listNum = personaForm.value.list_number;
+      if (listNum !== '' && listNum !== null) {
+        const n = parseInt(listNum, 10);
+        if (isNaN(n) || n < 1) { personaError.value = 'El número de lista debe ser un entero positivo.'; return; }
+      }
+
+      personaLoading.value = true;
+      try {
+        const payload = {
+          name,
+          nickname: personaForm.value.nickname.trim() || null,
+          list_number: listNum !== '' ? parseInt(listNum, 10) : null,
+        };
+
+        let savedStudent;
+        if (!personaEditing.value) {
+          // Crear
+          const { data } = await api.post('/students', payload);
+          savedStudent = data.data;
+          students.value.push(savedStudent);
+          students.value.sort((a, b) => a.name.localeCompare(b.name));
+        } else {
+          // Editar
+          const { data } = await api.put(`/students/${personaEditing.value.id}`, payload);
+          savedStudent = data.data;
+          const idx = students.value.findIndex(x => x.id === savedStudent.id);
+          if (idx !== -1) students.value.splice(idx, 1, savedStudent);
+          students.value.sort((a, b) => a.name.localeCompare(b.name));
+        }
+
+        // Subir avatar si hay archivo seleccionado
+        if (personaAvatarFile.value) {
+          try {
+            const formData = new FormData();
+            formData.append('avatar', personaAvatarFile.value);
+            const { data: avatarData } = await api.post(`/students/${savedStudent.id}/avatar`, formData);
+            const idx = students.value.findIndex(x => x.id === savedStudent.id);
+            if (idx !== -1) students.value[idx].avatar_path = avatarData.data.avatar_path;
+          } catch {
+            toast('Persona guardada pero la imagen no se pudo subir.', 'error');
+          }
+        }
+
+        const wasEditing = !!personaEditing.value; // capturar ANTES de closePersonaModal que lo resetea
+        personasModal.value = false;
+        closePersonaModal();
+        toast(wasEditing ? 'Persona actualizada.' : 'Persona creada.');
+        summary.value.total_students = students.value.length;
+      } catch (e) {
+        personaError.value = e.response?.data?.message || 'Error al guardar.';
+      } finally {
+        personaLoading.value = false;
+      }
+    }
+
+    async function openDeleteModal(student) {
+      deleteTarget.value = { id: student.id, name: student.name, txCount: 0 };
+      deleteModal.value = true;
+      try {
+        const { data } = await api.get(`/transactions/student/${student.id}`);
+        deleteTarget.value.txCount = data.data.length;
+      } catch { /* mantener 0 */ }
+    }
+
+    function closeDeleteModal() {
+      deleteModal.value = false;
+      deleteTarget.value = null;
+    }
+
+    async function confirmDelete() {
+      if (!deleteTarget.value) return;
+      deleteLoading.value = true;
+      try {
+        await api.delete(`/students/${deleteTarget.value.id}`);
+        students.value = students.value.filter(s => s.id !== deleteTarget.value.id);
+        summary.value.total_students = students.value.length;
+        summary.value.grand_total = students.value.reduce((a, s) => a + s.balance_total, 0);
+        toast(`${deleteTarget.value.name} eliminado.`);
+        closeDeleteModal();
+      } catch (e) {
+        toast(e.response?.data?.message || 'Error al eliminar.', 'error');
+      } finally {
+        deleteLoading.value = false;
+      }
+    }
+
     onMounted(() => {
       if (window.location.pathname.startsWith('/admin')) {
         checkSession();
@@ -628,6 +800,14 @@ const App = {
       openTx, closeTx, submitTx,
       histModal, histStudent, histTransactions, histLoading,
       openHist, closeHist,
+      adminView,
+      filteredPersonas, personasSearch,
+      personasModal, personaEditing, personaForm,
+      personaAvatarFile, personaAvatarPreview, personaLoading, personaError,
+      openPersonaCreate, openPersonaEdit, closePersonaModal,
+      onAvatarFileChange, removeCurrentAvatar, submitPersona,
+      deleteModal, deleteTarget, deleteLoading,
+      openDeleteModal, closeDeleteModal, confirmDelete,
       toasts, abonosChart,
       icons, getInitials, fmtCurrency, fmtDate, avatarColor, dotsCount,
     };
