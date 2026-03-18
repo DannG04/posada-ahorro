@@ -1310,6 +1310,42 @@ const App = {
         </div>
       </div>
     </div>
+
+    <!-- ══ MODAL ELIMINAR PERSONA ══ -->
+    <div v-if="deleteModal" class="modal-overlay" @click.self="closeDeleteModal">
+      <div class="modal" style="width:420px">
+        <div class="modal-head">
+          <div>
+            <div class="modal-title" style="color:var(--terra)">Eliminar persona</div>
+            <div class="modal-subtitle">Esta acción no se puede deshacer</div>
+          </div>
+          <button class="modal-close" @click="closeDeleteModal">
+            <span v-html="icons.x"></span>
+          </button>
+        </div>
+        <div class="divider"></div>
+        <div class="modal-body" v-if="deleteTarget">
+          <div class="saldo-info warn">
+            <span v-html="icons.alertCircle"></span>
+            <span v-if="deleteTarget.txCount > 0">
+              Vas a eliminar a <strong>{{ deleteTarget.name }}</strong>.
+              Esta acción eliminará también sus <strong>{{ deleteTarget.txCount }} transacciones</strong> y no se puede deshacer.
+            </span>
+            <span v-else>
+              Vas a eliminar a <strong>{{ deleteTarget.name }}</strong>.
+              Esta persona no tiene transacciones registradas. Esta acción no se puede deshacer.
+            </span>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" @click="closeDeleteModal" :disabled="deleteLoading">Cancelar</button>
+          <button class="btn" style="background:var(--terra);color:#fff;padding:0 22px;height:48px;border-radius:var(--radius-btn);font-size:14px;"
+                  @click="confirmDelete" :disabled="deleteLoading">
+            {{ deleteLoading ? 'Eliminando...' : 'Eliminar' }}
+          </button>
+        </div>
+      </div>
+    </div>
   `
 };
 
