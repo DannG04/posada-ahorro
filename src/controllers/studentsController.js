@@ -2,7 +2,7 @@ function getAll(db) {
   return (req, res) => {
     try {
       const students = db.prepare(
-        'SELECT id, name, balance_total FROM students ORDER BY name ASC'
+        'SELECT id, name, nickname, list_number, balance_total, avatar_path FROM students ORDER BY name ASC'
       ).all();
       return res.json({ success: true, data: students });
     } catch (err) {
@@ -21,7 +21,7 @@ function getOne(db) {
       }
 
       const student = db.prepare(
-        'SELECT id, name, balance_total FROM students WHERE id = ?'
+        'SELECT id, name, nickname, list_number, balance_total, avatar_path FROM students WHERE id = ?'
       ).get(Number(id));
 
       if (!student) {
