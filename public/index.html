@@ -394,6 +394,17 @@ const App = {
     // Toasts
     const toasts = ref([]);
 
+    // Dropdown de usuario en navbar
+    const userMenuOpen = ref(false);
+
+    // Modal cambio de contraseña
+    const pwModal = ref(false);
+    const pwCurrent = ref('');
+    const pwNew = ref('');
+    const pwConfirm = ref('');
+    const pwLoading = ref(false);
+    const pwError = ref('');
+
     // ── Computed ──
     const filteredStudents = computed(() => {
       if (!searchQuery.value) return students.value;
@@ -780,6 +791,48 @@ const App = {
       deleteTarget.value = null;
     }
 
+    // ── Cambio de contraseña ──
+    function openPwModal() {
+      pwCurrent.value = ''; pwNew.value = ''; pwConfirm.value = '';
+      pwError.value = ''; pwLoading.value = false;
+      userMenuOpen.value = false;
+      pwModal.value = true;
+    }
+
+    function closePwModal() {
+      pwModal.value = false;
+      pwCurrent.value = ''; pwNew.value = ''; pwConfirm.value = '';
+      pwError.value = ''; pwLoading.value = false;
+    }
+
+    async function submitPw() {
+      pwError.value = '';
+      if (!pwCurrent.value || !pwNew.value || !pwConfirm.value) {
+        pwError.value = 'Todos los campos son requeridos.'; return;
+      }
+      if (pwNew.value !== pwConfirm.value) {
+        pwError.value = 'Las contraseñas nuevas no coinciden.'; return;
+      }
+      if (pwNew.value.length < 6 || pwNew.value.length > 64) {
+        pwError.value = 'La nueva contraseña debe tener entre 6 y 64 caracteres.'; return;
+      }
+      pwLoading.value = true;
+      try {
+        await api.put('/auth/password', { currentPassword: pwCurrent.value, newPassword: pwNew.value });
+        closePwModal();
+        toast('Contraseña actualizada.');
+      } catch (e) {
+        const msg = e.response?.data?.message || 'Error al cambiar contraseña.';
+        if (e.response?.status === 401 && msg.includes('No autorizado')) {
+          doLogout();
+        } else {
+          pwError.value = msg;
+        }
+      } finally {
+        pwLoading.value = false;
+      }
+    }
+
     async function confirmDelete() {
       if (!deleteTarget.value) return;
       deleteLoading.value = true;
@@ -804,6 +857,7 @@ const App = {
         view.value = 'public';
         loadPublicBoard();
       }
+      document.addEventListener('click', () => { userMenuOpen.value = false; });
     });
 
     return {
@@ -826,6 +880,9 @@ const App = {
       openDeleteModal, closeDeleteModal, confirmDelete,
       toasts, abonosChart,
       icons, getInitials, fmtCurrency, fmtDate, avatarColor, dotsCount,
+      userMenuOpen,
+      pwModal, pwCurrent, pwNew, pwConfirm, pwLoading, pwError,
+      openPwModal, closePwModal, submitPw,
     };
   },
 
