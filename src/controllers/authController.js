@@ -62,7 +62,7 @@ function changePassword(db) {
       }
 
       const cur = String(currentPassword).slice(0, 64);
-      const nw  = nwRaw.slice(0, 64);
+      const nw  = nwRaw;
 
       const user = db.prepare('SELECT * FROM users WHERE id = ?').get(req.session.userId);
       if (!user) {

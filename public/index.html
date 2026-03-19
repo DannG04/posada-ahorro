@@ -62,18 +62,8 @@
     .nav-tab.active { background: var(--sage-15); color: var(--sage-dark); font-weight: 600; }
     .nav-tab:hover:not(.active) { background: var(--bg); }
     .nav-tab svg { width: 14px; height: 14px; }
-    .nav-user { display: flex; align-items: center; gap: 8px; }
     .nav-avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--beige); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; color: #fff; }
     .nav-username { font-size: 13px; font-weight: 500; }
-    .btn-logout {
-      display: flex; align-items: center; gap: 6px;
-      padding: 0 14px; height: 36px; border-radius: var(--radius-btn);
-      background: var(--bg); border: 1px solid var(--border); cursor: pointer;
-      font-size: 13px; font-weight: 500; color: var(--text-secondary);
-      font-family: inherit; transition: all .15s;
-    }
-    .btn-logout:hover { border-color: var(--border-2); }
-    .btn-logout svg { width: 14px; height: 14px; }
 
     /* ── Layout ── */
     .page { max-width: 1440px; margin: 0 auto; padding: 32px 48px; }
@@ -307,7 +297,7 @@
 <div id="app"></div>
 
 <script>
-const { createApp, ref, computed, onMounted, watch, nextTick } = Vue;
+const { createApp, ref, computed, onMounted, onUnmounted, watch, nextTick } = Vue;
 
 // ── Axios base config ──
 const api = axios.create({ baseURL: '/api', withCredentials: true });
@@ -814,17 +804,20 @@ const App = {
     }
 
     // ── Cambio de contraseña ──
-    function openPwModal() {
+    function resetPwForm() {
       pwCurrent.value = ''; pwNew.value = ''; pwConfirm.value = '';
       pwError.value = ''; pwLoading.value = false;
+    }
+
+    function openPwModal() {
+      resetPwForm();
       userMenuOpen.value = false;
       pwModal.value = true;
     }
 
     function closePwModal() {
       pwModal.value = false;
-      pwCurrent.value = ''; pwNew.value = ''; pwConfirm.value = '';
-      pwError.value = ''; pwLoading.value = false;
+      resetPwForm();
     }
 
     async function submitPw() {
@@ -879,7 +872,9 @@ const App = {
         view.value = 'public';
         loadPublicBoard();
       }
-      document.addEventListener('click', () => { userMenuOpen.value = false; });
+      const closeMenu = () => { userMenuOpen.value = false; };
+      document.addEventListener('click', closeMenu);
+      onUnmounted(() => document.removeEventListener('click', closeMenu));
     });
 
     return {
