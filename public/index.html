@@ -1435,6 +1435,55 @@ const App = {
         </div>
       </div>
     </div>
+
+    <!-- Modal cambio de contraseña -->
+    <div v-if="pwModal" class="modal-overlay" @click.self="closePwModal">
+      <div class="modal">
+        <div class="modal-head">
+          <div>
+            <div class="modal-title">Cambiar contraseña</div>
+            <div class="modal-subtitle">Cuenta: {{ username }}</div>
+          </div>
+          <button class="modal-close" @click="closePwModal">
+            <span v-html="icons.x"></span>
+          </button>
+        </div>
+        <hr class="divider" />
+        <div class="modal-body">
+          <div>
+            <label class="field-label">Contraseña actual</label>
+            <div class="field-input">
+              <span v-html="icons.lock"></span>
+              <input v-model="pwCurrent" type="password" placeholder="••••••••"
+                     autocomplete="current-password" />
+            </div>
+          </div>
+          <div>
+            <label class="field-label">Nueva contraseña</label>
+            <div class="field-input">
+              <span v-html="icons.lock"></span>
+              <input v-model="pwNew" type="password" placeholder="Mínimo 6 caracteres"
+                     autocomplete="new-password" />
+            </div>
+          </div>
+          <div>
+            <label class="field-label">Confirmar nueva contraseña</label>
+            <div class="field-input">
+              <span v-html="icons.lock"></span>
+              <input v-model="pwConfirm" type="password" placeholder="Repite la nueva contraseña"
+                     autocomplete="new-password" />
+            </div>
+          </div>
+          <div v-if="pwError" class="login-error">{{ pwError }}</div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" @click="closePwModal" style="flex:1">Cancelar</button>
+          <button class="btn btn-primary" @click="submitPw" :disabled="pwLoading" style="flex:1;justify-content:center">
+            {{ pwLoading ? 'Guardando...' : 'Guardar' }}
+          </button>
+        </div>
+      </div>
+    </div>
   `
 };
 
